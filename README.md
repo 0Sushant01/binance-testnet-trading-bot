@@ -1,4 +1,4 @@
-# Binance Futures Testnet Trading Bot
+# Binance Futures Testnet Trading Terminal
 
 A simple, clean, and production-ready Python backend application to place Market and Limit orders on the Binance USDT-M Futures Testnet. It features a robust Command Line Interface (CLI) as its primary product and a lightweight vanilla HTML/CSS/JS web dashboard served via FastAPI as a bonus feature.
 
@@ -38,19 +38,19 @@ binance-testnet-trading-bot/
 │   │   ├── models/
 │   │   │   └── order.py           # Pydantic OrderRequest validation model
 │   │   └── services/
-│   │       ├── binance_client.py  # Binance API client client integration
+│   │       ├── binance_client.py  # Binance API client integration
 │   │       └── order_service.py   # Core service layer & validations
 │   ├── cli.py                     # Primary CLI execution script
 │   ├── main.py                    # Web server entry point
 │   ├── logs/                      # Log directory (contains trading.log)
 │   ├── requirements.txt           # Python dependency file
-│   ├── .env.example               # Config template file
-│   └── README.md                  # Project documentation
+│   └── .env.example               # Config template file
 ├── frontend/
 │   ├── index.html                 # Lightweight trading interface markup
 │   ├── style.css                  # Core clean CSS layout
 │   └── script.js                  # Request handler & toggles
-└── .gitignore                     # Git ignore rules
+├── .gitignore                     # Git ignore rules
+└── README.md                      # Project documentation (this file)
 ```
 
 ---
@@ -71,17 +71,15 @@ Ensure you have cloned this repository locally.
 
 ### 2. Create Virtual Environment
 
-Navigate to the `backend` folder and create a virtual environment:
+Create a virtual environment at the root of the project:
 
 **Linux/macOS:**
 ```bash
-cd backend
 python3 -m venv .venv
 ```
 
 **Windows:**
 ```cmd
-cd backend
 python -m venv .venv
 ```
 
@@ -103,23 +101,25 @@ Update `pip` to the latest version and install the required libraries:
 
 ```bash
 pip install -U pip
-pip install -r requirements.txt
+pip install -r backend/requirements.txt
 ```
 
 ### 5. Configure `.env`
 
-Copy `.env.example` to create your local configuration:
+Copy `.env.example` inside `backend/` to create your local configuration:
 
 ```bash
-cp .env.example .env
+cp backend/.env.example backend/.env
 ```
 
-Open `.env` and fill in your Binance Futures Testnet API Key and Secret Key:
+Open `backend/.env` and fill in your Binance Futures Testnet API Key and Secret Key:
 
 ```env
 BINANCE_API_KEY=your_actual_testnet_api_key
 BINANCE_API_SECRET=your_actual_testnet_api_secret
 ```
+
+Get your keys from: https://testnet.binancefuture.com/
 
 ---
 
@@ -131,10 +131,28 @@ Launch the primary interface by specifying symbol, trade side, order type, quant
 
 ```bash
 # Place a Market BUY order
-python cli.py --symbol BTCUSDT --side BUY --type MARKET --quantity 0.001
+python backend/cli.py --symbol BTCUSDT --side BUY --type MARKET --quantity 0.001
 
 # Place a Limit SELL order (requires --price)
-python cli.py --symbol BTCUSDT --side SELL --type LIMIT --quantity 0.001 --price 98000.50
+python backend/cli.py --symbol BTCUSDT --side SELL --type LIMIT --quantity 0.001 --price 98000.50
+
+# Check account balances & margins
+python backend/cli.py account
+
+# Check active positions risk
+python backend/cli.py positions
+
+# Check active open orders
+python backend/cli.py open-orders
+
+# Check order placement history
+python backend/cli.py orders BTCUSDT
+
+# Check trade executions history
+python backend/cli.py trades BTCUSDT
+
+# Automatically close open position
+python backend/cli.py close BTCUSDT
 ```
 
 #### Example CLI Request & Confirmation Output
@@ -158,10 +176,10 @@ Proceed? (Y/N): Y
 ====================================
 SUCCESS
 ====================================
-Order ID      : 123456789
+Order ID      : 20050763132
 Status        : FILLED
-Executed Qty  : 0.001
-Average Price : 96234.50
+Executed Qty  : 0.0010
+Average Price : 62850.000000
 ====================================
 ```
 
@@ -180,7 +198,7 @@ Reason : Price is required and must be > 0 for LIMIT orders. Got: None
 Start the Uvicorn web server to handle REST endpoints and serve static frontend code:
 
 ```bash
-python main.py
+python backend/main.py
 ```
 
 - **Web UI URL**: [http://localhost:8000/](http://localhost:8000/)
@@ -189,7 +207,7 @@ python main.py
 
 ### Open Web UI
 
-Access [http://localhost:8000/](http://localhost:8000/) in your web browser. The form provides a clean column inputs structure. Toggling "Order Type" to `MARKET` will automatically disable the "Price" input field to prevent invalid LIMIT structures.
+Access [http://localhost:8000/](http://localhost:8000/) in your web browser. Toggling "Order Type" to `MARKET` will automatically disable the "Price" input field. The dashboard navigation tabs allow you to monitor active positions, open orders, trade histories, and balance updates live.
 
 ---
 
@@ -204,7 +222,10 @@ Provides verification that the bot can connect to the Binance matching engines.
 ```json
 {
   "status": "ok",
-  "exchange": "Binance Futures Testnet"
+  "exchange": "Binance Futures Testnet",
+  "serverTime": 1720000000000,
+  "connectivity": "connected",
+  "apiAuthentication": "authenticated"
 }
 ```
 
@@ -212,29 +233,29 @@ Provides verification that the bot can connect to the Binance matching engines.
 
 ## Logs
 
-All validation requests, successful order executions, and failure reasons are logged directly to `backend/logs/trading.log`. It automatically rotates once file size reaches 10MB.
+All validation requests, active position queries, and close requests are logged directly to `backend/logs/trading.log`. It automatically rotates once file size reaches 10MB.
 
 ### Example Logs in `trading.log`
 
 ```text
-2026-07-07 23:40:00 | INFO     | 
+2026-07-08 13:46:02 | INFO     | 
 ==================================================
 ORDER REQUEST
 ==================================================
 Symbol : BTCUSDT
-Side : BUY
+Side : SELL
 Type : MARKET
 Quantity : 0.001
 Price : -
 ==================================================
-2026-07-07 23:40:01 | INFO     | 
+2026-07-08 13:46:04 | INFO     | 
 ==================================================
 ORDER RESPONSE
 ==================================================
-Order ID : 123456789
+Order ID : 20054443111
 Status : FILLED
-Executed Qty : 0.001
-Average Price : 96234.50
+Executed Qty : 0.0010
+Average Price : 62802.800000
 ==================================================
 ```
 

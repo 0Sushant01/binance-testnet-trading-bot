@@ -142,6 +142,131 @@ def place_order(
         raise exc
 
 
+def close_position(symbol: str) -> dict | str:
+    """
+    Close open position for a symbol. Automatically detects side.
+
+    Args:
+        symbol: Trading pair.
+
+    Returns:
+        dict | str: Closing order details or "No open position." message.
+    """
+    symbol = symbol.strip().upper() if symbol else ""
+    logger.info(f"CLOSE POSITION requested for symbol: {symbol}")
+    try:
+        res = binance_client.close_position(symbol)
+        if isinstance(res, str):
+            logger.info(f"CLOSE POSITION response: {res}")
+        else:
+            logger.info(f"CLOSE POSITION response: SUCCESS - OrderID: {res.get('orderId')}, Status: {res.get('status')}")
+        return res
+    except Exception as exc:
+        logger.error(f"CLOSE POSITION failed: {exc}")
+        raise exc
+
+
+def positions() -> list:
+    """
+    Query open positions and log Unrealized PnL metrics.
+
+    Returns:
+        list: Active position risk list.
+    """
+    logger.info("QUERYING OPEN POSITIONS")
+    try:
+        pos_list = binance_client.get_positions()
+        logger.info(f"POSITIONS RESPONSE: {len(pos_list)} active positions found.")
+        for pos in pos_list:
+            logger.info(
+                f"Position: {pos['symbol']} | Side: {pos['positionSide']} | "
+                f"Qty: {pos['quantity']} | PnL: {pos['unrealizedPnL']} | ROI: {pos['roi']:.2f}%"
+            )
+        return pos_list
+    except Exception as exc:
+        logger.error(f"POSITIONS QUERY failed: {exc}")
+        raise exc
+
+
+def account() -> dict:
+    """
+    Query account balances and initial/maintenance margin statistics.
+
+    Returns:
+        dict: Account summary details.
+    """
+    logger.info("QUERYING ACCOUNT INFO")
+    try:
+        info = binance_client.get_account_info()
+        logger.info(
+            f"ACCOUNT RESPONSE: Wallet Balance: {info['walletBalance']} | "
+            f"Available: {info['availableBalance']} | Unrealized PnL: {info['totalUnrealizedPnL']}"
+        )
+        return info
+    except Exception as exc:
+        logger.error(f"ACCOUNT QUERY failed: {exc}")
+        raise exc
+
+
+def open_orders() -> list:
+    """
+    Query current open orders.
+
+    Returns:
+        list: Open order details list.
+    """
+    logger.info("QUERYING OPEN ORDERS")
+    try:
+        orders = binance_client.get_open_orders()
+        logger.info(f"OPEN ORDERS RESPONSE: {len(orders)} active orders found.")
+        return orders
+    except Exception as exc:
+        logger.error(f"OPEN ORDERS QUERY failed: {exc}")
+        raise exc
+
+
+def order_history(symbol: str) -> list:
+    """
+    Query historical orders for a symbol.
+
+    Args:
+        symbol: Trading pair.
+
+    Returns:
+        list: History details.
+    """
+    symbol = symbol.strip().upper() if symbol else ""
+    logger.info(f"QUERYING ORDER HISTORY for symbol: {symbol}")
+    try:
+        hist = binance_client.get_order_history(symbol)
+        logger.info(f"ORDER HISTORY RESPONSE: {len(hist)} records returned for {symbol}.")
+        return hist
+    except Exception as exc:
+        logger.error(f"ORDER HISTORY QUERY failed: {exc}")
+        raise exc
+
+
+def trade_history(symbol: str) -> list:
+    """
+    Query executed trade history for a symbol.
+
+    Args:
+        symbol: Trading pair.
+
+    Returns:
+        list: Executed trades.
+    """
+    symbol = symbol.strip().upper() if symbol else ""
+    logger.info(f"QUERYING TRADE HISTORY for symbol: {symbol}")
+    try:
+        trades = binance_client.get_trade_history(symbol)
+        logger.info(f"TRADE HISTORY RESPONSE: {len(trades)} records returned for {symbol}.")
+        return trades
+    except Exception as exc:
+        logger.error(f"TRADE HISTORY QUERY failed: {exc}")
+        raise exc
+
+
 def _log_request(
     symbol: str, side: str, order_type: str, quantity: float, price: float | None
 ) -> None:

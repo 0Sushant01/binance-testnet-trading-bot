@@ -1,12 +1,9 @@
 """
 FastAPI application entry point.
 
-Starts the web server, registers API routes, and serves
-the frontend static files.
-
-Usage:
-    cd backend
-    python main.py
+Starts the web server, registers API routes, serves
+the frontend static files, and adds development-friendly
+no-cache middleware.
 """
 
 import logging
@@ -37,6 +34,20 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# Middleware to disable browser caching on static HTML/JS/CSS assets
+# to prevent stale cache bugs during development and manual testing.
+@app.middleware("http")
+async def add_no_cache_headers(request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    if path == "/" or path.endswith((".html", ".js", ".css")):
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
+
 
 # Register routes
 app.include_router(router)
