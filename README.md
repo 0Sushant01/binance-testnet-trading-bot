@@ -1,13 +1,13 @@
 # Binance Futures Testnet Trading Terminal
 
-A simple, clean, and production-ready Python backend application to place Market and Limit orders on the Binance USDT-M Futures Testnet. It features a robust Command Line Interface (CLI) as its primary product and a lightweight vanilla HTML/CSS/JS web dashboard served via FastAPI as a bonus feature.
+A simple, clean, and production-ready Python backend application to place Market and Limit orders on the Binance USDT-M Futures Testnet. It features a robust Command Line Interface (CLI) and a lightweight Single Page Application (SPA) web dashboard served via FastAPI.
 
 ---
 
 ## Features
 
 - **Primary CLI Interface**: Full trading interface via command line with confirmation prompts and formatted summaries.
-- **Bonus Web Interface**: Lightweight, single-page interface with real-time fields and toggle capabilities.
+- **Single Page Application (SPA) Web Interface**: Modern, fully dynamic single-page web terminal served on `/` with zero page reloads or layout overlaps.
 - **Pure-Python Validation**: Validates symbol formats, trade sides, order types, and values directly in the service layer.
 - **USDT-M Futures Testnet Integration**: Communicates with the Binance Futures Testnet matching engines using `python-binance`.
 - **ASCII Request & Response Logging**: Outputs clean, readable multiline trading records to a rotating log file.
@@ -18,7 +18,7 @@ A simple, clean, and production-ready Python backend application to place Market
 ## Technology Stack
 
 - **Backend**: Python 3.11+, FastAPI, Uvicorn, python-binance, python-dotenv, Pydantic (REST API payload validation only)
-- **Frontend**: HTML5, CSS3, Vanilla JavaScript (No libraries or frameworks)
+- **Frontend**: HTML5, CSS3, Vanilla JavaScript (Single Page Application architecture with no external framework dependencies)
 - **Configuration**: `.env` configuration file
 - **Logging**: Python's logging module with `RotatingFileHandler`
 
@@ -31,7 +31,7 @@ binance-testnet-trading-bot/
 ├── backend/
 │   ├── app/
 │   │   ├── api/
-│   │   │   └── routes.py          # FastAPI routes (health check, orders)
+│   │   │   └── routes.py          # FastAPI routes (health check, orders, trades, account)
 │   │   ├── config/
 │   │   │   ├── settings.py        # Environment variables & constants
 │   │   │   └── logging_config.py  # Logging configuration
@@ -46,9 +46,9 @@ binance-testnet-trading-bot/
 │   ├── requirements.txt           # Python dependency file
 │   └── .env.example               # Config template file
 ├── frontend/
-│   ├── index.html                 # Lightweight trading interface markup
-│   ├── style.css                  # Core clean CSS layout
-│   └── script.js                  # Request handler & toggles
+│   ├── index.html                 # Main SPA HTML structure
+│   ├── style.css                  # Clean UI CSS layout
+│   └── script.js                  # Dynamic SPA router, views renderer & request handler
 ├── .gitignore                     # Git ignore rules
 └── README.md                      # Project documentation (this file)
 ```
@@ -75,24 +75,24 @@ Create a virtual environment at the root of the project:
 
 **Linux/macOS:**
 ```bash
-python3 -m venv .venv
+python3 -m venv backend/.venv
 ```
 
 **Windows:**
 ```cmd
-python -m venv .venv
+python -m venv backend/.venv
 ```
 
 ### 3. Activate Virtual Environment
 
 **Linux/macOS:**
 ```bash
-source .venv/bin/activate
+source backend/.venv/bin/activate
 ```
 
 **Windows:**
 ```cmd
-.venv\Scripts\activate
+backend\.venv\Scripts\activate
 ```
 
 ### 4. Install Dependencies
@@ -207,7 +207,16 @@ python backend/main.py
 
 ### Open Web UI
 
-Access [http://localhost:8000/](http://localhost:8000/) in your web browser. Toggling "Order Type" to `MARKET` will automatically disable the "Price" input field. The dashboard navigation tabs allow you to monitor active positions, open orders, trade histories, and balance updates live.
+Access [http://localhost:8000/](http://localhost:8000/) in your web browser. 
+
+The web application functions as a **Single Page Application (SPA)**:
+- **Welcome Screen**: Displayed initially on load without auto-fetching.
+- **Dashboard**: Click to replace content with live wallet balance, available balance, margin balance, PnL, open position counts, open order counts, and health status.
+- **Place Order**: Submit new MARKET/LIMIT orders. Includes dynamic price disabling based on selected type.
+- **Positions**: Monitor open risk positions with dynamic ROI calculations and one-click position closures.
+- **Open Orders**: Track all active open limit orders.
+- **Trade History**: Search and filter trade history by symbol.
+- **Account**: Detailed maintenance margin, initial margin, and wallet statistics.
 
 ---
 
@@ -279,15 +288,6 @@ Average Price : 62802.800000
 
 ---
 
-## Future Improvements
-
-- Add Stop-Loss / Take-Profit trigger configurations.
-- Persist trades and execution histories using a database engine.
-- Establish WebSocket connections for real-time market data streaming.
-- Setup user-level authentication.
-
----
-
 ## Assignment Requirements Covered
 
 - [x] Connect to Binance Futures Testnet
@@ -299,3 +299,4 @@ Average Price : 62802.800000
 - [x] Unified order service layer shared by CLI and FastAPI
 - [x] Clean error messages without stack traces on standard output
 - [x] Detailed logging with rotating files
+- [x] Dynamic SPA Web Terminal interface
