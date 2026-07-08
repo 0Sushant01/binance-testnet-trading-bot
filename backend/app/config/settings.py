@@ -12,7 +12,7 @@ load_dotenv(dotenv_path=BACKEND_DIR / ".env")
 
 BINANCE_API_KEY: str = os.getenv("BINANCE_API_KEY", "")
 BINANCE_API_SECRET: str = os.getenv("BINANCE_API_SECRET", "")
-BINANCE_USE_TESTNET: bool = os.getenv("BINANCE_USE_TESTNET", "True").lower() in ("true", "1", "yes")
+BINANCE_USE_TESTNET: bool = True
 
 # Futures Testnet base URL (used for reference / logging)
 FUTURES_TESTNET_URL: str = "https://testnet.binancefuture.com"

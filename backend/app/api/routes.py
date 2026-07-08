@@ -10,7 +10,6 @@ import logging
 from fastapi import APIRouter, HTTPException
 from app.models.order import OrderRequest
 from app.services import order_service, binance_client
-from binance.exceptions import BinanceAPIException
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -19,7 +18,16 @@ router = APIRouter()
 @router.get("/health")
 def health():
     """Check connectivity to Binance Futures Testnet."""
-    return binance_client.health_check()
+    res = binance_client.health_check()
+    if res.get("status") != "ok":
+        raise HTTPException(
+            status_code=503,
+            detail=f"Binance service unhealthy: {res.get('detail')}"
+        )
+    return {
+        "status": res["status"],
+        "exchange": res["exchange"]
+    }
 
 
 @router.post("/api/orders")
@@ -41,13 +49,9 @@ def place_order(payload: OrderRequest):
         return result
 
     except ValueError as exc:
-        logger.warning("Validation error: %s", exc)
+        logger.warning("Validation error on API order placement: %s", exc)
         raise HTTPException(status_code=400, detail=str(exc))
 
-    except BinanceAPIException as exc:
-        logger.error("Binance API error: %s", exc.message)
-        raise HTTPException(status_code=400, detail=f"Binance API Error: {exc.message}")
-
     except Exception as exc:
-        logger.exception("Unexpected error while placing order")
-        raise HTTPException(status_code=500, detail="An unexpected error occurred. Please try again.")
+        logger.error("Error on API order placement: %s", exc)
+        raise HTTPException(status_code=400, detail=str(exc))

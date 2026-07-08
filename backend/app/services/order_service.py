@@ -3,7 +3,7 @@ Order service — the central business logic layer.
 
 This module is used by BOTH the CLI and the FastAPI route.
 It performs pure-Python validation (no dependency on FastAPI or Pydantic),
-logs structured request/response blocks, executes the trade via
+logs structured request/response/error blocks, executes the trade via
 binance_client, and returns a clean result dict.
 """
 
@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 VALID_SIDES = ("BUY", "SELL")
 VALID_ORDER_TYPES = ("MARKET", "LIMIT")
-SEPARATOR = "=" * 48
+SEPARATOR = "=" * 50
 
 
 def validate(
@@ -75,16 +75,16 @@ def place_order(
         price: Limit price (required for LIMIT).
 
     Returns:
-        dict with success flag and order details.
+        dict: Order details matching the required REST API response.
 
     Raises:
         ValueError: On validation failure.
-        Exception: On Binance API / network errors.
+        RuntimeError: On Binance API / network errors.
     """
-    # Normalize inputs
-    symbol = symbol.strip().upper()
-    side = side.strip().upper()
-    order_type = order_type.strip().upper()
+    # Normalize inputs: strip spaces and convert to uppercase
+    symbol = symbol.strip().upper() if symbol else ""
+    side = side.strip().upper() if side else ""
+    order_type = order_type.strip().upper() if order_type else ""
 
     # Validate
     validate(symbol, side, order_type, quantity, price)
@@ -92,40 +92,54 @@ def place_order(
     # Log request
     _log_request(symbol, side, order_type, quantity, price)
 
-    # Execute on Binance
-    raw_response = binance_client.execute_order(
-        symbol=symbol,
-        side=side,
-        order_type=order_type,
-        quantity=quantity,
-        price=price,
-    )
-
-    order_id = raw_response.get("orderId")
-
-    # Fetch full order details for richer response
     try:
-        details = binance_client.fetch_order(symbol=symbol, order_id=order_id)
-    except Exception:
-        details = raw_response
+        # Execute on Binance Client
+        if order_type == "MARKET":
+            raw_response = binance_client.place_market_order(
+                symbol=symbol,
+                side=side,
+                quantity=quantity,
+            )
+        else:
+            raw_response = binance_client.place_limit_order(
+                symbol=symbol,
+                side=side,
+                quantity=quantity,
+                price=price,
+            )
 
-    result = {
-        "success": True,
-        "orderId": details.get("orderId"),
-        "symbol": details.get("symbol"),
-        "side": details.get("side"),
-        "type": details.get("type"),
-        "status": details.get("status"),
-        "executedQty": details.get("executedQty", "0"),
-        "avgPrice": details.get("avgPrice", "0"),
-        "origQty": details.get("origQty", str(quantity)),
-        "time": details.get("time"),
-    }
+        order_id = raw_response.get("orderId")
 
-    # Log response
-    _log_response(result)
+        # Fetch details to get executedQty and avgPrice
+        try:
+            details = binance_client.get_order(symbol=symbol, order_id=order_id)
+        except Exception:
+            details = raw_response
 
-    return result
+        # Format exact required response fields:
+        # { "success": true, "orderId": 123456, "status": "FILLED", "executedQty": "0.001", "avgPrice": "106234" }
+        result = {
+            "success": True,
+            "orderId": details.get("orderId"),
+            "status": details.get("status"),
+            "executedQty": details.get("executedQty", "0.0"),
+            "avgPrice": details.get("avgPrice", "0.0"),
+            # Reused by UI/logs
+            "symbol": details.get("symbol"),
+            "side": details.get("side"),
+            "type": details.get("type") or details.get("origType"),
+            "origQty": details.get("origQty", str(quantity)),
+            "time": details.get("time"),
+        }
+
+        # Log response
+        _log_response(result)
+        return result
+
+    except Exception as exc:
+        reason = str(exc)
+        log_error(reason)
+        raise exc
 
 
 def _log_request(
@@ -134,32 +148,38 @@ def _log_request(
     """Log a structured order request block."""
     price_display = str(price) if price is not None else "-"
     logger.info(
-        "\n%s\n  ORDER REQUEST\n%s\n"
-        "  Symbol   : %s\n"
-        "  Side     : %s\n"
-        "  Type     : %s\n"
-        "  Quantity : %s\n"
-        "  Price    : %s\n"
-        "%s",
-        SEPARATOR, SEPARATOR,
-        symbol, side, order_type, quantity, price_display,
-        SEPARATOR,
+        f"\n{SEPARATOR}\n"
+        f"ORDER REQUEST\n"
+        f"{SEPARATOR}\n"
+        f"Symbol : {symbol}\n"
+        f"Side : {side}\n"
+        f"Type : {order_type}\n"
+        f"Quantity : {quantity}\n"
+        f"Price : {price_display}\n"
+        f"{SEPARATOR}"
     )
 
 
 def _log_response(result: dict) -> None:
     """Log a structured order response block."""
     logger.info(
-        "\n%s\n  ORDER RESPONSE\n%s\n"
-        "  Order ID      : %s\n"
-        "  Status        : %s\n"
-        "  Executed Qty  : %s\n"
-        "  Average Price : %s\n"
-        "%s",
-        SEPARATOR, SEPARATOR,
-        result.get("orderId"),
-        result.get("status"),
-        result.get("executedQty"),
-        result.get("avgPrice"),
-        SEPARATOR,
+        f"\n{SEPARATOR}\n"
+        f"ORDER RESPONSE\n"
+        f"{SEPARATOR}\n"
+        f"Order ID : {result.get('orderId')}\n"
+        f"Status : {result.get('status')}\n"
+        f"Executed Qty : {result.get('executedQty')}\n"
+        f"Average Price : {result.get('avgPrice')}\n"
+        f"{SEPARATOR}"
+    )
+
+
+def log_error(reason: str) -> None:
+    """Log a structured error block."""
+    logger.error(
+        f"\n{SEPARATOR}\n"
+        f"ERROR\n"
+        f"{SEPARATOR}\n"
+        f"Reason : {reason}\n"
+        f"{SEPARATOR}"
     )
