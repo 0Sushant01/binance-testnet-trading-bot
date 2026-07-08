@@ -4,75 +4,58 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Binance Futures Trading Bot</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>Binance Futures Trading Bot</h1>
-            <p class="subtitle">Futures Testnet · Place Market & Limit Orders</p>
-        </header>
+    <div class="app-card">
+        <h2>Binance Futures Trading Bot</h2>
+        
+        <form id="order-form">
+            <div class="form-group">
+                <label for="symbol">Symbol</label>
+                <input type="text" id="symbol" placeholder="e.g. BTCUSDT" value="BTCUSDT" required>
+            </div>
 
-        <main>
-            <!-- Order Form -->
-            <section class="card" id="order-form-section">
-                <h2>Place Order</h2>
-                <form id="order-form">
-                    <div class="form-group">
-                        <label for="symbol">Symbol</label>
-                        <input type="text" id="symbol" placeholder="BTCUSDT" value="BTCUSDT" required>
-                    </div>
+            <div class="form-group">
+                <label for="side">Side</label>
+                <select id="side" required>
+                    <option value="BUY">BUY</option>
+                    <option value="SELL">SELL</option>
+                </select>
+            </div>
 
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="side">Side</label>
-                            <select id="side" required>
-                                <option value="BUY">BUY</option>
-                                <option value="SELL">SELL</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="orderType">Order Type</label>
-                            <select id="orderType" required>
-                                <option value="MARKET">MARKET</option>
-                                <option value="LIMIT">LIMIT</option>
-                            </select>
-                        </div>
-                    </div>
+            <div class="form-group">
+                <label for="orderType">Order Type</label>
+                <select id="orderType" required>
+                    <option value="MARKET">MARKET</option>
+                    <option value="LIMIT">LIMIT</option>
+                </select>
+            </div>
 
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="quantity">Quantity</label>
-                            <input type="number" id="quantity" step="0.001" min="0.001" placeholder="0.001" required>
-                        </div>
-                        <div class="form-group" id="price-group">
-                            <label for="price">Price</label>
-                            <input type="number" id="price" step="0.01" min="0" placeholder="Disabled for MARKET" disabled>
-                        </div>
-                    </div>
+            <div class="form-group">
+                <label for="quantity">Quantity</label>
+                <input type="number" id="quantity" step="any" placeholder="e.g. 0.001" required>
+            </div>
 
-                    <div class="form-actions">
-                        <button type="submit" id="submit-btn">Place Order</button>
-                        <button type="reset" id="reset-btn" class="btn-secondary">Reset</button>
-                    </div>
-                </form>
-            </section>
+            <div class="form-group">
+                <label for="price">Price</label>
+                <input type="number" id="price" step="any" placeholder="Disabled for MARKET" disabled>
+            </div>
 
-            <!-- Order Summary -->
-            <section class="card" id="summary-section" style="display:none;">
-                <h2>Order Summary</h2>
-                <pre id="order-summary"></pre>
-            </section>
+            <button type="submit" id="submit-btn">Place Order</button>
+        </form>
 
-            <!-- Response -->
-            <section class="card" id="response-section" style="display:none;">
-                <h2 id="response-title">Response</h2>
-                <pre id="response-body"></pre>
-            </section>
-        </main>
+        <!-- Response / Success Area -->
+        <div id="response-area" class="result-box success" style="display: none;">
+            <h3>Success Summary</h3>
+            <pre id="response-content"></pre>
+        </div>
+
+        <!-- Error Area -->
+        <div id="error-area" class="result-box error" style="display: none;">
+            <h3>Error Details</h3>
+            <pre id="error-content"></pre>
+        </div>
     </div>
 
     <script src="script.js"></script>
